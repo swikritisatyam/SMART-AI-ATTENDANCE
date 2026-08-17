@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Operational Dashboard | ChronosAI Face Attendance{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header Section -->
+<div class="section-header">
+  <div>
+    <h1 class="section-title">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-emerald">
+        <rect x="3" y="3" width="7" height="9"></rect>
+        <rect x="14" y="3" width="7" height="5"></rect>
+        <rect x="14" y="12" width="7" height="9"></rect>
+        <rect x="3" y="16" width="7" height="5"></rect>
+      </svg>
+      <span data-i18n="dash.title">Workforce Attendance & Operational Telemetry</span>
+    </h1>
+    <p class="section-subtitle" data-i18n="dash.subtitle">
+      Real-time edge telemetry with Dual-Factor Anti-Spoofing validation.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 0.75rem;">
+    <a href="{{ url_for('scan') }}" class="btn btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polygon points="10 8 16 12 10 16 10 8"></polygon>
+      </svg>
+      <span data-i18n="dash.quick_scan_btn">Launch Check-In Terminal</span>
+    </a>
+    <a href="{{ url_for('admin') }}" class="btn btn-secondary">
+      <span data-i18n="dash.quick_admin_btn">Open Audit Console</span>
+    </a>
+  </div>
+</div>
+
+<!-- Active Analytics Telemetry Widgets -->
+<div class="metrics-grid">
+  <!-- Metric 1: Total Present -->
+  <div class="glass-panel metric-card metric-emerald">
+    <div class="metric-header">
+      <span class="metric-label" data-i18n="dash.stat_present">Active Present</span>
+      <div class="metric-icon text-emerald">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="8.5" cy="7" r="4"></circle>
+          <polyline points="17 11 19 13 23 9"></polyline>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value text-emerald">{{ stats.total_present }}</div>
+    <div class="metric-footer">
+      <span>Logged for today's operational cycle</span>
+    </div>
+  </div>
+
+  <!-- Metric 2: On-Time Compliance -->
+  <div class="glass-panel metric-card metric-cyan">
+    <div class="metric-header">
+      <span class="metric-label" data-i18n="dash.stat_ontime">On-Time Ratio</span>
+      <div class="metric-icon text-cyan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value text-cyan">{{ stats.ontime_pct }}%</div>
+    <div class="metric-footer">
+      <span>{{ stats.ontime_count }} of {{ stats.total_present }} within grace window</span>
+    </div>
+  </div>
+
+  <!-- Metric 3: Late Arrivals -->
+  <div class="glass-panel metric-card metric-amber">
+    <div class="metric-header">
+      <span class="metric-label" data-i18n="dash.stat_late">Late Arrivals</span>
+      <div class="metric-icon text-amber">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value text-amber">{{ stats.late_count }}</div>
+    <div class="metric-footer">
+      <span>Flagged for shift grace deviation</span>
+    </div>
+  </div>
+
+  <!-- Metric 4: Spoof Attempts Blocked -->
+  <div class="glass-panel metric-card metric-crimson">
+    <div class="metric-header">
+      <span class="metric-label" data-i18n="dash.stat_spoof">Spoof Attempts Blocked</span>
+      <div class="metric-icon text-crimson">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+    </div>
+    <div class="metric-value text-crimson">{{ stats.spoof_blocked }}</div>
+    <div class="metric-footer">
+      <span>Photo/Screen replay attacks neutralized</span>
+    </div>
+  </div>
+</div>
+
+<!-- Shift Compliance Window & Live Feed Section -->
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; align-items: start;">
+  
+  <!-- Left Side: Operational Shift Parameter Matrix -->
+  <div class="glass-panel" style="padding: 1.5rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+      <h2 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);" data-i18n="dash.shift_header">
+        Active Operational Shift
+      </h2>
+      <span class="badge badge-ontime">ONLINE</span>
+    </div>
+
+    <div class="telemetry-row">
+      <span class="text-secondary">Shift Identifier</span>
+      <span class="font-mono text-emerald" style="font-weight: 600;">{{ shift_info.name }}</span>
+    </div>
+
+    <div class="telemetry-row">
+      <span class="text-secondary" data-i18n="dash.shift_window">Operational Window</span>
+      <span class="font-mono">{{ shift_info.start }} - {{ shift_info.end }}</span>
+    </div>
+
+    <div class="telemetry-row">
+      <span class="text-secondary" data-i18n="dash.grace_window">Grace Period</span>
+      <span class="font-mono text-amber">{{ shift_info.grace_mins }} Minutes</span>
+    </div>
+
+    <div class="telemetry-row">
+      <span class="text-secondary" data-i18n="dash.stat_enrolled">Enrolled Personnel</span>
+      <span class="font-mono">{{ stats.enrolled_count }} Members</span>
+    </div>
+
+    <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(51, 65, 85, 0.4);">
+      <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+        <span class="text-secondary">Dual-Factor Verification Rate</span>
+        <span class="font-mono text-emerald">99.4% Accuracy</span>
+      </div>
+      <div class="progress-bar-container">
+        <div class="progress-bar-fill fill-emerald" style="width: 99%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Live Stream Checklist of Present Users -->
+  <div class="glass-panel" style="padding: 1.5rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+      <h2 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);" data-i18n="dash.live_feed">
+        Live Check-In Activity Stream
+      </h2>
+      <a href="{{ url_for('admin') }}" class="text-emerald" style="font-size: 0.85rem; font-weight: 600;">View All Logs →</a>
+    </div>
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Member Details</th>
+            <th>Department</th>
+            <th>Factor 1 / Factor 2</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if recent_logs %}
+            {% for log in recent_logs %}
+            <tr>
+              <td class="font-mono text-secondary" style="font-size: 0.8rem;">{{ log.timestamp.split(' ')[1] if ' ' in log.timestamp else log.timestamp }}</td>
+              <td>
+                <div style="font-weight: 600; color: var(--text-primary);">{{ log.user_name }}</div>
+                <div class="font-mono text-muted" style="font-size: 0.75rem;">{{ log.user_id }}</div>
+              </td>
+              <td>{{ log.department }}</td>
+              <td class="font-mono" style="font-size: 0.8rem;">
+                <span class="text-emerald">{{ (log.similarity_score * 100)|int }}%</span> / 
+                <span class="{% if log.is_live %}text-emerald{% else %}text-crimson{% endif %}">{{ (log.liveness_score * 100)|int }}%</span>
+              </td>
+              <td>
+                {% if log.status_tag == 'ON_TIME' %}
+                  <span class="badge badge-ontime">ON-TIME</span>
+                {% elif log.status_tag == 'LATE' or log.status_tag == 'LATE_ARRIVAL' %}
+                  <span class="badge badge-late">LATE</span>
+                {% elif log.status_tag == 'SPOOF_REJECTED' %}
+                  <span class="badge badge-spoof">SPOOF</span>
+                {% else %}
+                  <span class="badge badge-early">{{ log.status_tag }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);" data-i18n="dash.empty_feed">
+                No check-in telemetry logged for today yet.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

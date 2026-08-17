@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Real-Time Biometric Scanner | ChronosAI Face Attendance{% endblock %}
+
+{% block content %}
+<!-- Section Header -->
+<div class="section-header">
+  <div>
+    <h1 class="section-title">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-emerald">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+      <span data-i18n="scan.title">Dual-Factor Biometric Scanner</span>
+    </h1>
+    <p class="section-subtitle" data-i18n="scan.subtitle">
+      Point face toward the optical camera. Dual-Factor AI checks liveness & CNN embeddings.
+    </p>
+  </div>
+
+  <!-- Scan Mode Controls -->
+  <div style="display: flex; align-items: center; gap: 1.25rem;">
+    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+      <input type="checkbox" id="chkAutoScan" checked style="accent-color: var(--accent-emerald); width: 16px; height: 16px;">
+      <span data-i18n="scan.auto_scan_mode">Automated Loop Scan</span>
+    </label>
+
+    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+      <input type="checkbox" id="chkAudioFeedback" checked style="accent-color: var(--accent-emerald); width: 16px; height: 16px;">
+      <span data-i18n="scan.audio_feedback">Audio Feedback Chimes</span>
+    </label>
+
+    <button id="btnManualScan" class="btn btn-secondary btn-sm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <span data-i18n="scan.manual_scan_btn">Manual Verify Snapshot</span>
+    </button>
+  </div>
+</div>
+
+<!-- Main Scanner Layout Grid -->
+<div class="scan-layout">
+
+  <!-- Left Column: Embedded Browser-Accessible HTML5 Webcam Viewport with HUD -->
+  <div class="glass-panel" style="padding: 1.25rem;">
+    <div class="scanner-view-container">
+      <!-- Live Video Feed -->
+      <video id="webcamVideo" class="scanner-video" playsinline muted autoplay></video>
+      
+      <!-- Bounding Box Canvas -->
+      <canvas id="canvasOverlay" class="scanner-canvas-overlay"></canvas>
+      
+      <!-- Futuristic HUD Reticle Overlay -->
+      <div class="hud-overlay">
+        <!-- Top Status Telemetry Ribbon -->
+        <div class="hud-top-bar">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span class="pulse-dot"></span>
+            <span id="hudStatusText" class="text-emerald" data-i18n="scan.hud_standby">READY FOR BIOMETRIC SCAN</span>
+          </div>
+          <div class="text-secondary">
+            AI DUAL-FACTOR ACTIVE
+          </div>
+        </div>
+
+        <!-- Target Box Reticle with Radar Scanline -->
+        <div id="hudReticle" class="target-reticle">
+          <div class="laser-scanline"></div>
+        </div>
+
+        <!-- Bottom Prompt -->
+        <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
+          [ OPTICAL EDGE SENSOR: 30 FPS • L2 NORM VALIDATION ]
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Dual-Factor Real-Time Telemetry & Verification Card -->
+  <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    
+    <!-- Real-Time Telemetry Breakdown Card -->
+    <div class="glass-panel" style="padding: 1.5rem;">
+      <h2 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text-primary);">
+        Dual-Factor Telemetry Matrix
+      </h2>
+
+      <!-- Factor 1: CNN Similarity -->
+      <div style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+          <span class="text-secondary" data-i18n="scan.factor1_label">Factor 1: Facial Embedding Match</span>
+          <span id="valFactor1Match" class="font-mono text-emerald" style="font-weight: 700;">--%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div id="barFactor1" class="progress-bar-fill fill-emerald" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Factor 2: Liveness & Anti-Spoofing -->
+      <div style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+          <span class="text-secondary" data-i18n="scan.factor2_label">Factor 2: Anti-Spoof Liveness Score</span>
+          <span id="valFactor2Live" class="font-mono text-cyan" style="font-weight: 700;">--%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div id="barFactor2" class="progress-bar-fill fill-cyan" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Detailed Signals -->
+      <div class="telemetry-row">
+        <span class="text-secondary" data-i18n="scan.texture_label">Laplacian Texture Variance</span>
+        <span id="valTextureVar" class="font-mono text-primary">-- σ²</span>
+      </div>
+
+      <div class="telemetry-row">
+        <span class="text-secondary" data-i18n="scan.shift_verdict">Shift Compliance Verdict</span>
+        <span id="badgeShiftVerdict" class="badge badge-ontime">STANDBY</span>
+      </div>
+    </div>
+
+    <!-- Last Verified Identity Box -->
+    <div id="cardLastIdentity" class="glass-panel" style="padding: 1.5rem; border-color: rgba(16, 185, 129, 0.4);">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <span style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; color: var(--accent-emerald);" data-i18n="scan.last_checkin_card">
+          Last Verified Identity
+        </span>
+        <span class="badge badge-ontime">CONFIRMED</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+        <div style="width: 50px; height: 50px; border-radius: var(--radius-md); background: var(--bg-surface-subtle); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.25rem; color: var(--accent-emerald); border: 1px solid var(--border-subtle);">
+          👤
+        </div>
+        <div>
+          <div id="lastUserName" style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);" data-i18n="scan.no_verification_yet">
+            Awaiting first biometric check-in...
+          </div>
+          <div id="lastUserId" class="font-mono text-secondary" style="font-size: 0.85rem;">EMP-XXXX</div>
+        </div>
+      </div>
+
+      <div class="telemetry-row">
+        <span class="text-secondary">Department / Unit</span>
+        <span id="lastUserDept" class="text-primary font-mono">--</span>
+      </div>
+      <div class="telemetry-row">
+        <span class="text-secondary">Verified Timestamp</span>
+        <span id="lastUserTime" class="text-emerald font-mono">--</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/scan.js') }}"></script>
+{% endblock %}

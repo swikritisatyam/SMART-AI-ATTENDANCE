@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Roster Management & Audit Hub | ChronosAI Face Attendance{% endblock %}
+
+{% block content %}
+<!-- Section Header -->
+<div class="section-header">
+  <div>
+    <h1 class="section-title">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="text-emerald">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
+      <span data-i18n="admin.title">Roster & Security Audit Node</span>
+    </h1>
+    <p class="section-subtitle" data-i18n="admin.subtitle">
+      Manage enrolled biometric profiles, inspect timestamp markers, and export compliance data.
+    </p>
+  </div>
+
+  <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+    <button id="btnOpenEnrollModal" class="btn btn-primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span data-i18n="admin.enroll_new_btn">+ Enroll New Member</span>
+    </button>
+    <button id="btnExportCSV" class="btn btn-secondary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span data-i18n="admin.export_csv">Export CSV</span>
+    </button>
+    <button id="btnExportJSON" class="btn btn-secondary">
+      <span data-i18n="admin.export_json">Export JSON</span>
+    </button>
+  </div>
+</div>
+
+<!-- Filter Bar & Search Controls -->
+<div class="glass-panel" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+  <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+    
+    <!-- Search Query Input -->
+    <div style="flex: 1; min-width: 260px; position: relative;">
+      <input type="text" id="searchFilterInput" class="form-input" style="width: 100%;" placeholder="Search by name, ID, or department..." data-i18n="admin.search_placeholder">
+    </div>
+
+    <!-- Status Dropdown Filter -->
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <span class="text-secondary" style="font-size: 0.85rem;">Status Filter:</span>
+      <select id="statusFilterSelect" class="lang-selector" style="min-width: 150px;">
+        <option value="ALL" data-i18n="admin.filter_all">All Entries</option>
+        <option value="ON_TIME" data-i18n="admin.filter_ontime">On-Time Only</option>
+        <option value="LATE" data-i18n="admin.filter_late">Late Arrivals</option>
+        <option value="SPOOF_REJECTED" data-i18n="admin.filter_spoof">Flagged Spoofs</option>
+      </select>
+    </div>
+
+  </div>
+</div>
+
+<!-- Running Table of Attendance Logs & Biometric Verification Node -->
+<div class="glass-panel" style="padding: 1.5rem;">
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th data-i18n="admin.col_timestamp">Timestamp</th>
+          <th data-i18n="admin.col_user">User & ID</th>
+          <th data-i18n="admin.col_department">Department</th>
+          <th data-i18n="admin.col_similarity">CNN Match</th>
+          <th data-i18n="admin.col_liveness">Liveness Score</th>
+          <th data-i18n="admin.col_status">Status Tag</th>
+          <th data-i18n="admin.col_actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="attendanceTableBody">
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+            Loading secure attendance ledger...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- User Face Enrollment Modal -->
+<div id="modalEnrollUser" class="modal-backdrop">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-primary);" data-i18n="modal.enroll_title">
+        Enroll New Member Biometrics
+      </h3>
+      <button id="btnCloseEnrollModal" style="background: none; border: none; font-size: 1.25rem; color: var(--text-secondary); cursor: pointer;">✕</button>
+    </div>
+
+    <form id="formEnrollUser">
+      <div class="modal-body">
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" data-i18n="modal.fullname">Full Name</label>
+            <input type="text" id="enrollName" class="form-input" placeholder="e.g. Aarav Sharma" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="modal.employee_id">Employee / Member ID</label>
+            <input type="text" id="enrollId" class="form-input" placeholder="e.g. EMP-1006" required>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label" data-i18n="modal.department">Department / Unit</label>
+            <input type="text" id="enrollDept" class="form-input" placeholder="e.g. Logistics & Fleet" value="Operations">
+          </div>
+          <div class="form-group">
+            <label class="form-label" data-i18n="modal.role">Job Role / Title</label>
+            <input type="text" id="enrollRole" class="form-input" placeholder="e.g. Fleet Coordinator" value="Officer">
+          </div>
+        </div>
+
+        <!-- Camera Snapshot Container -->
+        <div class="form-group">
+          <label class="form-label" data-i18n="modal.capture_photo">Facial Biometric Sample</label>
+          <div style="background: #030712; border-radius: var(--radius-md); padding: 0.75rem; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; align-items: center; gap: 0.75rem;">
+            
+            <video id="enrollWebcam" style="width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius-sm); transform: scaleX(-1);" playsinline muted></video>
+            
+            <img id="enrollPreviewImg" alt="Face Preview" style="display: none; width: 100px; height: 100px; object-fit: cover; border-radius: var(--radius-sm); border: 2px solid var(--accent-emerald);">
+            
+            <div style="display: flex; gap: 0.5rem; width: 100%;">
+              <button type="button" id="btnCaptureEnrollFace" class="btn btn-secondary btn-sm" style="flex: 1;">
+                📷 Capture Frame
+              </button>
+              <label class="btn btn-secondary btn-sm" style="flex: 1; cursor: pointer; text-align: center;">
+                📁 Upload Photo
+                <input type="file" id="filePhotoUpload" accept="image/*" style="display: none;">
+              </label>
+            </div>
+            
+            <input type="hidden" id="inputFaceBase64">
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btnCancelEnrollModal" class="btn btn-secondary" data-i18n="modal.cancel_btn">Cancel</button>
+        <button type="submit" class="btn btn-primary" data-i18n="modal.save_btn">Save & Index Biometrics</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
